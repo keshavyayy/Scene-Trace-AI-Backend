@@ -451,12 +451,17 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '25mb' }));
 
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   app.post('/api/reconstruct', async (req: Request, res: Response) => {
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey || !apiKey.trim()) {
         res.status(503).json({
-          error: 'GEMINI_API_KEY is not configured. Add it in Settings > Secrets to enable analysis.',
+          error:
+            'GEMINI_API_KEY is not configured. Add it in your host environment variables (or Settings > Secrets) to enable analysis.',
         });
         return;
       }
@@ -539,12 +544,16 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+    const distPath = fs.existsSync(path.resolve(__dirname, 'index.html'))
+      ? __dirname
+      : path.resolve(__dirname, 'dist');
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
       app.get('*', (_req: Request, res: Response) => {
         res.sendFile(path.join(distPath, 'index.html'));
       });
+    } else {
+      console.warn(`Static build directory not found at ${distPath}. Run "npm run build" first.`);
     }
   }
 
